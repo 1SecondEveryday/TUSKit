@@ -167,5 +167,17 @@ final class UploadMetadata: Codable {
             self._appliedCustomHeaders = headers
         }
     }
-    
+
+    /// Forgets the remote upload and its progress, so the next attempt creates the upload again with `customHeaders`.
+    func resetForRestart(customHeaders: [String: String]) {
+        queue.sync {
+            _customHeaders = customHeaders
+            _appliedCustomHeaders = nil
+            _remoteDestination = nil
+            _uploadedRange = nil
+            _errorCount = 0
+        }
+        responseHeaders = nil
+    }
+
 }

@@ -471,6 +471,40 @@ public final class TUSClient {
         }
     }
   
+    /// Start an upload over from the beginning: the server is asked to create it again, using `customHeaders` in place of
+    /// the headers it was stored with. Use this when the remote upload can't be resumed any more, for example because the
+    /// server discarded it or its authorization expired. A running upload is cancelled first.
+    /// - Parameters:
+    ///   - id: The id of an upload. Received when starting an upload, or via the `TUSClientDelegate`.
+    ///   - customHeaders: The headers to send with the new upload, replacing the stored ones.
+    /// - Returns: True if the upload was scheduled again. False if no upload with that id is stored.
+    /// - Throws: `TUSClientError.couldNotLoadData` or `TUSClientError.couldNotStoreFileMetadata` for file related errors.
+    @discardableResult
+    public func restart(id: UUID, customHeaders: [String: String]) throws -> Bool {
+        scheduler.cancelTask(by: id)
+        // Wait for the cancel request to be processed before changing the stored upload.
+        scheduler.queue.sync { }
+        queue.sync {
+            uploads[id] = nil
+        }
+
+        let metaData: UploadMetadata
+        do {
+            guard let stored = try files.findMetadata(id: id) else {
+                return false
+            }
+            metaData = stored
+        } catch {
+            throw TUSClientError.couldNotLoadData(underlyingError: error)
+        }
+
+        metaData.resetForRestart(customHeaders: customHeaders)
+        headerGenerator.clearHeaders(for: id)
+        try store(metaData: metaData)
+        try scheduleTask(for: metaData)
+        return true
+    }
+
   /// Resumes a paused upload.
   /// - Parameter id: The id of an upload. Received when starting an upload, or via the `TUSClientDelegate`.
   /// - Returns: True if the upload has been resumed. False if the upload id was not found or does not correspond to a paused upload.
