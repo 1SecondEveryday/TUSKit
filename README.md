@@ -1,5 +1,7 @@
 # TUSKit
 
+> This is 1 Second Everyday's fork. The `1se` branch holds what we ship; see [FORK.md](FORK.md) for how it's run.
+
 An iOS client written in `Swift` for [TUS resumable upload protocol](http://tus.io/).
 
 [![Protocol](http://img.shields.io/badge/tus_protocol-v1.0.0-blue.svg?style=flat)](http://tus.io/protocols/resumable-upload.html)
